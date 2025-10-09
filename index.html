@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>3D Animation Babylonjs</title>
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="renderCanvas"></canvas>
+<div id="transitionOverlay"></div>
+
+<div id="menu">
+  <div class="menu-item active" data-index="0">Walking</div>
+  <div class="menu-item" data-index="1">Jump Over</div>
+  <div class="menu-item" data-index="2">Attack</div>
+  <div class="menu-item" data-index="3">Death</div>
+</div>
+
+<div class="section active">
+  Walking Animation
+  <span class="section-text">The first step in motion design — a lifelike walking sequence bringing the model to life.</span>
+</div>
+<div class="section">
+  Jump Over Animation
+  <span class="section-text">Speed, energy, and balance — a fluid leap showing precise physical control.</span>
+</div>
+<div class="section">
+  Mutant Jump Attack
+  <span class="section-text">Raw power and dynamics — a fusion of strength and technical precision in combat motion.</span>
+</div>
+<div class="section">
+  Death Animation
+  <span class="section-text">The final act — a dramatic fall that captures emotion and weight in 3D space.</span>
+</div>
+
+<script src="js/babylon.js"></script>
+<script src="js/babylon.glTF2FileLoader.js"></script>
+<script>
+const canvas = document.getElementById("renderCanvas");
+const engine = new BABYLON.Engine(canvas, true);
+
+let scenes = [];
+let currentSceneIndex = 0;
+const transitionOverlay = document.getElementById("transitionOverlay");
+
+function createScene(index) {
+  const scene = new BABYLON.Scene(engine);
+  const cameraRadius = window.innerWidth < 768 ? 18 : 12;
+  const camera = new BABYLON.ArcRotateCamera("Camera", Math.PI / 2, Math.PI / 2.5, cameraRadius, BABYLON.Vector3.Zero(), scene);
+  camera.attachControl(canvas, true);
+  const light = new BABYLON.HemisphericLight("light", new BABYLON.Vector3(1, 1, 0), scene);
+  switch(index) {
+    case 0:
+      BABYLON.SceneLoader.Append("models/", "Walking.glb", scene, function() {
+          scene.animationGroups.forEach(a => a.start(true));
+          const mesh = scene.getMeshByName("__root__");
+          if (mesh) mesh.position = new BABYLON.Vector3(0, -4, -5);
+      });
+      break;
+    case 1:
+      BABYLON.SceneLoader.Append("models/", "Jump Over.glb", scene, function() {
+          scene.animationGroups.forEach(a => a.start(true));
+          const mesh = scene.getMeshByName("__root__");
+          if (mesh) mesh.position = new BABYLON.Vector3(0, -4, -25);
+      });
+      break;
+    case 2:
+      BABYLON.SceneLoader.Append("models/", "Mutant Jump Attack.glb", scene, function() {
+          scene.animationGroups.forEach(a => a.start(true));
+          const mesh = scene.getMeshByName("__root__");
+          if (mesh) mesh.position = new BABYLON.Vector3(0, -4, -5);
+      });
+      break;
+    case 3:
+      BABYLON.SceneLoader.Append("models/", "Death.glb", scene, function() {
+          scene.animationGroups.forEach(a => a.start(true));
+          const mesh = scene.getMeshByName("__root__");
+          if (mesh) mesh.position = new BABYLON.Vector3(0, -4, -5);
+      });
+      break;
+  }
+  return scene;
+}
+
+for (let i = 0; i < 4; i++) scenes.push(createScene(i));
+
+const sections = document.querySelectorAll(".section");
+const menuItems = document.querySelectorAll(".menu-item");
+
+function showSection(index) {
+  sections.forEach((s, i) => {
+    if (i === index) {
+      s.classList.add("active");
+      setTimeout(() => s.classList.remove("active"), 10000);
+    } else {
+      s.classList.remove("active");
+    }
+  });
+}
+
+function setActiveMenu(index) {
+  menuItems.forEach((item, i) => {
+    item.classList.toggle("active", i === index);
+  });
+}
+
+function playTransitionEffect(index) {
+  transitionOverlay.className = "";
+  const effects = ["blur-zoom", "slide-right", "radial-wipe", "gradient-wave"];
+  transitionOverlay.classList.add(effects[index]);
+}
+
+let scrolling = false;
+
+function handleScroll(deltaY) {
+  if (scrolling) return;
+  if ((deltaY < 0 && currentSceneIndex === 0) || (deltaY > 0 && currentSceneIndex === scenes.length - 1)) return;
+  scrolling = true;
+  currentSceneIndex += (deltaY > 0 ? 1 : -1);
+  playTransitionEffect(currentSceneIndex);
+  showSection(currentSceneIndex);
+  setActiveMenu(currentSceneIndex);
+  setTimeout(() => { scrolling = false; }, 900);
+}
+
+window.addEventListener("wheel", (e) => handleScroll(e.deltaY));
+
+let touchStartY = 0;
+window.addEventListener("touchstart", (e) => { touchStartY = e.touches[0].clientY; }, {passive:true});
+window.addEventListener("touchend", (e) => {
+  const deltaY = touchStartY - e.changedTouches[0].clientY;
+  if (Math.abs(deltaY) > 30) handleScroll(deltaY);
+}, {passive:true});
+
+menuItems.forEach((item, index) => {
+  item.addEventListener("click", () => {
+    if (scrolling || currentSceneIndex === index) return;
+    scrolling = true;
+    currentSceneIndex = index;
+    playTransitionEffect(index);
+    showSection(currentSceneIndex);
+    setActiveMenu(currentSceneIndex);
+    setTimeout(() => { scrolling = false; }, 900);
+  });
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(() => document.querySelector(".section.active").classList.remove("active"), 2000);
+});
+
+engine.runRenderLoop(() => {
+  const scene = scenes[currentSceneIndex];
+  scene.render();
+});
+window.addEventListener("resize", () => engine.resize());
+</script>
+</body>
+</html>
